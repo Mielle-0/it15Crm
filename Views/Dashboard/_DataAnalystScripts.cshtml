@@ -1,0 +1,60 @@
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        
+        // 1. Sentiment Distribution Chart
+        const sentimentCtx = document.getElementById('sentimentChart').getContext('2d');
+        new Chart(sentimentCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Positive', 'Neutral', 'Negative'],
+                datasets: [{
+                    // Inject the counts from the C# controller
+                    data: [@ViewBag.PosCount, @ViewBag.NeuCount, @ViewBag.NegCount], 
+                    backgroundColor: ['#198754', '#6c757d', '#dc3545'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+
+        // 2. Review Volume Over Time Chart
+        // Use Html.Raw and Json.Serialize to safely convert C# arrays into JavaScript arrays
+        const chartLabels = @Html.Raw(Json.Serialize(ViewBag.ChartLabels));
+        const chartData = @Html.Raw(Json.Serialize(ViewBag.ChartData));
+
+        const volumeCtx = document.getElementById('volumeChart').getContext('2d');
+        new Chart(volumeCtx, {
+            type: 'line',
+            data: {
+                labels: chartLabels, 
+                datasets: [{
+                    label: 'Review Volume',
+                    data: chartData, 
+                    borderColor: '#0d6efd',
+                    backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+    });
+</script>

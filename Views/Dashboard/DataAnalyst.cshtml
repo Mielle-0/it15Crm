@@ -1,0 +1,151 @@
+@{
+    ViewData["Title"] = "Data Analyst Dashboard";
+}
+
+<style>
+.table-scrollable {
+    max-height: 350px; 
+    overflow-y: auto;
+}
+
+.table-scrollable thead th {
+    position: sticky;
+    top: 0;
+    background-color: #f8f9fa; 
+    z-index: 1;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05); 
+}
+</style>
+<div class="container-fluid mt-2">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold text-dark"><i class="fas fa-database me-2 text-primary"></i> Scraped Dataset Analysis</h4>
+        <span class="text-muted small">Dataset Snapshot: @DateTime.Now.ToString("MMM dd, yyyy")</span>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 rounded-lg border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase mb-1">Total Reviews Scraped</div>
+                    <div class="d-flex align-items-center">
+                        <h3 class="fw-bold mb-0 text-primary">@ViewBag.TotalReviews.ToString("N0")</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 rounded-lg border-start border-success border-4">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase mb-1">Overall Positivity</div>
+                    <div class="d-flex align-items-center">
+                        <h3 class="fw-bold mb-0 text-success me-2">@ViewBag.OverallPositivity%</h3>
+                        <span class="badge bg-light text-secondary border">Dataset Average</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 rounded-lg border-start border-warning border-4">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase mb-1">Unique Games Scraped</div>
+                    <div class="d-flex align-items-center">
+                        <h3 class="fw-bold mb-0 me-2 text-warning">@ViewBag.TotalGames</h3>
+                        <span class="text-muted small">In current dataset</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-lg-4 mb-4 mb-lg-0">
+            <div class="card shadow-sm border-0 rounded-lg h-100">
+                <div class="card-header bg-white border-bottom-0 pt-4 pb-0">
+                    <h6 class="fw-bold mb-0"><i class="fas fa-chart-pie me-2 text-secondary"></i> Dataset Sentiment Distribution</h6>
+                </div>
+                <div class="card-body d-flex justify-content-center align-items-center">
+                    <canvas id="sentimentChart" style="max-height: 250px;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 rounded-lg h-100">
+                <div class="card-header bg-white border-bottom-0 pt-4 pb-0 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0"><i class="fas fa-calendar-alt me-2 text-secondary"></i> Original Posting Dates</h6>
+                    <span class="text-muted small">Timeline of scraped reviews</span>
+                </div>
+                <div class="card-body">
+                    <canvas id="volumeChart" style="max-height: 250px; width: 100%;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg mb-4 mb-lg-0">
+            <div class="card shadow-sm border-0 rounded-lg h-100 d-flex flex-column">
+                <div class="card-header bg-white border-bottom-0 pt-4 pb-3">
+                    <h5 class="fw-bold mb-0"><i class="fas fa-list me-2 text-primary"></i> Dataset Breakdown by Game</h5>
+                </div>
+                <div class="card-body pt-0 px-0 pb-0 table-responsive table-scrollable">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-muted small text-uppercase border-bottom">
+                            <tr>
+                                <th class="ps-4">Game / Product</th>
+                                <th>Reviews Scraped</th>
+                                <th>Dominant Sentiment</th>
+                                <th class="pe-4">Positivity</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (ViewBag.GameBreakdown != null && ViewBag.GameBreakdown.Count > 0)
+                            {
+                                foreach (var game in ViewBag.GameBreakdown)
+                                {
+                                    <tr>
+                                        <td class="fw-bold ps-4">@game.GameName</td>
+                                        <td class="text-muted">@game.ReviewCount.ToString("N0")</td>
+                                        <td>
+                                            @if(game.DominantSentiment == "Positive")
+                                            {
+                                                <span class="badge bg-success bg-opacity-10 text-success px-2 py-1">Positive</span>
+                                            }
+                                            else if (game.DominantSentiment == "Negative")
+                                            {
+                                                <span class="badge bg-danger bg-opacity-10 text-danger px-2 py-1">Negative</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary bg-opacity-10 text-secondary px-2 py-1">Mixed</span>
+                                            }
+                                        </td>
+                                        <td class="pe-4 fw-semibold text-dark">
+                                            @game.PositivityRatio%
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center py-5 text-muted">
+                                        <i class="fas fa-folder-open text-secondary fs-4 mb-2 d-block"></i>
+                                        No breakdown data available.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_DataAnalystScripts">
+}

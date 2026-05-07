@@ -1,0 +1,72 @@
+This is a very clean, modern, and professional dashboard layout! It relies heavily on **Bootstrap 5 utility classes** and **FontAwesome icons** to achieve its look without needing much custom CSS. 
+
+If you want to replicate this exact style on other pages, here is the breakdown of the design system and the "formulas" you need to follow.
+
+### 1. Overall Page Structure
+The page is wrapped in a `<div class="container-fluid mt-2">`, meaning it stretches across the entire width of the screen with a tiny bit of space at the top. 
+The layout uses the standard Bootstrap Grid system, broken into three vertical sections:
+* **The Page Header:** A title and timestamp.
+* **The Summary Row:** A row of 4 KPI (Key Performance Indicator) cards.
+* **The Main Content Row:** A massive, full-width card holding the data table.
+
+---
+
+### 2. The KPI Cards (The "Summary Row" Formula)
+This is the most distinctive design element on the page. The cards don't have standard borders. Instead, they use a soft shadow and a **thick, colored left border** to indicate their status or category.
+
+**How to replicate it:**
+* **The Card Wrapper:** `card shadow-sm border-0 rounded-lg` (removes the default border, adds a soft drop shadow, and rounds the corners).
+* **The Left Stripe:** `border-start border-[color] border-4` (adds a 4px thick line on the left side). Colors used: `border-primary` (blue), `border-success` (green), `border-warning` (yellow), `border-danger` (red), `border-info` (light blue).
+* **The Label:** `text-muted small fw-bold text-uppercase mb-1` (makes the text small, gray, bold, and ALL CAPS).
+* **The Number:** `h3 fw-bold mb-0` (large, bold number with no bottom margin).
+
+---
+
+### 3. The Data Table Card
+The bottom section places a table inside a Bootstrap card to keep it contained and stylish.
+
+**Key Design Features:**
+* **The Sticky Header:** You used a custom `<style>` block at the top. `max-height: calc(100vh - 380px); overflow-y: auto;` locks the table to the height of the screen minus the top elements, and `position: sticky; top: 0;` on the `<th>` elements ensures the column names never scroll out of view.
+* **Card Header:** `card-header bg-white border-bottom-0` removes the default gray background from the card header, making it blend seamlessly with the rest of the card.
+* **Flexbox Header:** The title and the "Go to Model Settings" button are kept on opposite sides using `d-flex justify-content-between align-items-center`.
+
+---
+
+### 4. Table Elements (Micro-Interactions)
+Inside the table, data is presented visually rather than just as boring text:
+* **Soft Badges (Sentiment):** Instead of standard bright Bootstrap badges, it uses `badge bg-[color] bg-opacity-10 text-[color]`. This gives a very modern, semi-transparent pastel look (e.g., light green background with dark green text for "Positive").
+* **Progress Bars (Confidence Score):** The percentages use Bootstrap's `<div class="progress">` utility locked to a height of `6px` for a sleek, minimal look.
+* **Text Truncation:** `text-truncate` on a max-width container prevents long reviews from ruining the table's width.
+* **Ghost Buttons (Actions):** The edit button uses `btn-light border shadow-sm`, making it look like a clickable, elevated white square rather than a heavy, colored button.
+
+---
+
+### 5. The Footer & Pagination
+* **Responsive Layout:** The footer uses `d-flex flex-column flex-lg-row`. This is a mobile-first design. On phones, the "Showing X to Y" text and the page numbers stack vertically (`flex-column`). On desktops (`flex-lg-row`), they sit side-by-side.
+* **Contained Scrolling:** `flex-nowrap` on the pagination prevents the buttons from stacking weirdly, ensuring it stays as a single, neat bar.
+
+### Your "Cheat Sheet" for New Pages
+To perfectly match this page, start every new view with this skeleton:
+
+```html
+<div class="container-fluid mt-2">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold text-dark"><i class="fas fa-[icon] me-2 text-primary"></i> Page Title</h4>
+    </div>
+
+    <div class="row mb-4">
+        </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-lg">
+                <div class="card-header bg-white border-bottom-0 pt-4 pb-3">
+                    <h5 class="fw-bold mb-0">Card Title</h5>
+                </div>
+                <div class="card-body">
+                    </div>
+            </div>
+        </div>
+    </div>
+</div>
+```

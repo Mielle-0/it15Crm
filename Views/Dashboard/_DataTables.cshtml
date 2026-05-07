@@ -1,0 +1,102 @@
+@{
+    var alerts = ViewBag.Alerts as IEnumerable<dynamic> ?? new List<dynamic>();
+    var helpful = ViewBag.Helpful as IEnumerable<dynamic> ?? new List<dynamic>();
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="modern-card alert-card h-100">
+            <div class="card-header-modern">
+                <h5 class="card-title-modern">
+                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                    Low Confidence Sentiment Alerts
+                </h5>
+                <span class="badge badge-warning rounded-pill">
+                    @(ViewBag.Alerts?.Count ?? 0) Reviews
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-modern table-hover">
+                        <thead>
+                            <tr>
+                                <th>Game</th>
+                                <th>Predicted Sentiment</th>
+                                <th>Confidence</th>
+                                <th>Review Preview</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var a in alerts)
+                        {
+                            <tr>
+                                <td class="fw-medium">@a.Game</td>
+                                <td>
+                                    <span class="badge @(a.PredictedSentiment.ToLower() == "positive" ? "bg-success" : 
+                                                          a.PredictedSentiment.ToLower() == "negative" ? "bg-danger" : "bg-warning text-dark") rounded-pill">
+                                        @a.PredictedSentiment
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="confidence-score">
+                                        @a.ConfidenceScore.ToString("F2")
+                                        <small class="text-muted">%</small>
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="review-preview" title="@a.ReviewText">
+                                        @a.ReviewText
+                                    </span>
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        @a.ReviewDate.ToString("MMM dd")
+                                    </small>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-5">
+        <div class="modern-card reviews-card h-100">
+            <div class="card-header-modern">
+                <h5 class="card-title-modern">
+                    <i class="fas fa-star text-success me-2"></i>
+                    Most Helpful Reviews
+                </h5>
+                <span class="badge badge-success rounded-pill">Top 5</span>
+            </div>
+            <div class="card-body">
+                <div class="reviews-list">
+                    @if (helpful.Any())
+                    {
+                        @foreach (var r in helpful)
+                        {
+                            <div class="review-item">
+                                <div class="review-header">
+                                    <span class="game-name">@r.Game</span>
+                                    <span class="votes-badge">
+                                        <i class="fas fa-thumbs-up"></i> @r.Votes
+                                    </span>
+                                </div>
+                                <p class="review-text">@(r.Title.Length > 80 ? r.Title.Substring(0, 80) + "..." : r.Title)</p>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center text-muted">
+                            No reviews available
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

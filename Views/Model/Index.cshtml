@@ -1,0 +1,102 @@
+@model dynamic
+
+@{
+    ViewData["Title"] = "Model Management";
+}
+
+<div class="container my-4">
+
+    <div class="dashboard-header mb-4">
+        <div>
+            <h2 class="fw-bold mb-2">
+                <i class="fas fa-brain me-2"></i>
+                Model Management
+            </h2>
+            <div class="small">
+                <i class="fas fa-code-branch me-1"></i> Active Version: <strong>@Model.Version</strong>
+            </div>
+        </div>
+
+        <div class="d-flex gap-3 flex-wrap">
+            <div class="stat-badge">
+                <i class="fas fa-bullseye text-success"></i>
+                <div>
+                    <div class="stat-value">@((Model.Precision * 100).ToString("F1"))%</div>
+                    <div class="stat-label">Precision</div>
+                </div>
+            </div>
+            <div class="stat-badge">
+                <i class="fas fa-search text-primary"></i>
+                <div>
+                    <div class="stat-value">@((Model.Recall * 100).ToString("F1"))%</div>
+                    <div class="stat-label">Recall</div>
+                </div>
+            </div>
+            <div class="stat-badge">
+                <i class="fas fa-award text-warning"></i>
+                <div>
+                    <div class="stat-value">@((Model.F1 * 100).ToString("F1"))%</div>
+                    <div class="stat-label">F1 Score</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modern-card mb-4">
+        <div class="card-header-gradient d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <i class="fas fa-upload me-2"></i>
+                Upload New Model
+            </div>
+        </div>
+        
+        <div class="p-4">
+            <form asp-controller="Model" asp-action="Upload" method="post" enctype="multipart/form-data">
+                <div class="d-flex gap-3 align-items-center flex-wrap flex-md-nowrap">
+                    <input type="file" name="modelFile" class="form-control shadow-sm border-0 bg-light py-2" required>
+                    <button class="btn btn-primary px-4 py-2 shadow-sm border-0 flex-shrink-0" style="background: linear-gradient(135deg, #0d6efd, #0b5ed7);" type="submit">
+                        <i class="fa fa-upload me-2"></i> Upload Model
+                    </button>
+                </div>
+            </form>
+            @if (TempData["Message"] != null)
+            {
+                <div class="alert alert-info mt-4 mb-0 shadow-sm border-0 border-start border-info border-4">
+                    <i class="fas fa-info-circle me-2"></i>@TempData["Message"]
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="modern-card">
+        <div class="card-header-gradient d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <i class="fas fa-flask me-2"></i>
+                Test Model with Sample Data
+            </div>
+        </div>
+        
+        <div class="p-4">
+            <div class="d-flex gap-3 align-items-center flex-wrap flex-md-nowrap mb-3">
+                <div class="search-wrapper flex-grow-1 m-0">
+                    <i class="fas fa-comment-dots search-icon"></i>
+                    <input type="text" id="sampleText" class="search-input w-100" style="border: none; outline: none; background: transparent;" placeholder="Enter sample review text to analyze...">
+                </div>
+                <button id="testBtn" class="btn btn-success px-4 py-2 shadow-sm border-0 flex-shrink-0" style="background: linear-gradient(135deg, #198754, #157347);">
+                    <i class="fa fa-play me-2"></i> Run Test
+                </button>
+            </div>
+            
+            <div id="testResult" class="alert d-none shadow-sm border-0 border-start border-4 mb-0 mt-3"></div>
+        </div>
+    </div>
+
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/user-management.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <partial name="_ModelScript">
+}

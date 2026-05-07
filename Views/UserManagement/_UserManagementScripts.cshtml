@@ -1,0 +1,84 @@
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        const userModal = new bootstrap.Modal(document.getElementById('userModal'));
+
+        // 1. OPEN MODAL FOR ADDING
+        $('.btn-add-user').on('click', function (e) {
+            e.preventDefault();
+            $('#userForm')[0].reset(); 
+            $('#UserId').val('0');     
+            $('#modalTitle').text('Add New User');
+            
+            // Unlock Name and Email for new users
+            $('#Name').prop('readonly', false).removeClass('bg-light');
+            $('#Email').prop('readonly', false).removeClass('bg-light');
+            
+            $('#btnDeleteUser').hide(); 
+            userModal.show();
+        });
+
+        // 2. OPEN MODAL FOR EDITING (Clicking the Row)
+        $('.user-row').on('click', function () {
+            const id = $(this).data('id'); 
+            
+            $.get(`/UserManagement/GetUser/${id}`, function (response) {
+                if (response.success) {
+                    $('#UserId').val(response.user.userId);
+                    $('#Name').val(response.user.name);
+                    $('#Email').val(response.user.email);
+                    $('#Role').val(response.user.role);
+                    $('#Active').prop('checked', response.user.active);
+                    
+                    // Lock Name and Email for existing users
+                    $('#Name').prop('readonly', true).addClass('bg-light');
+                    $('#Email').prop('readonly', true).addClass('bg-light');
+                    
+                    $('#modalTitle').text('Edit User');
+                    $('#btnDeleteUser').show(); 
+                    userModal.show();
+                } else {
+                    alert('Error loading user data.');
+                }
+            });
+        });
+
+        // 3. SAVE BUTTON LOGIC
+        $('#btnSaveUser').on('click', function () {
+            const form = $('#userForm');
+            if (!form[0].checkValidity()) {
+                form[0].reportValidity();
+                return;
+            }
+
+            const isEdit = $('#UserId').val() !== '0';
+            const url = isEdit ? '/UserManagement/Edit/' + $('#UserId').val() : '/UserManagement/Create';
+            
+            $.post(url, form.serialize(), function (response) {
+                if (response.success) {
+                    userModal.hide();
+                    location.reload(); 
+                } else {
+                    alert(response.message || 'Error saving user.');
+                }
+            });
+        });
+
+        // 4. DELETE LOGIC (From inside the modal)
+        $('#btnDeleteUser').on('click', function () {
+            const id = $('#UserId').val(); 
+            
+            if (confirm('Are you sure you want to delete this user? This cannot be undone.')) {
+                const token = $('input[name="__RequestVerificationToken"]').val();
+                
+                $.post(`/UserManagement/Delete/${id}`, { __RequestVerificationToken: token }, function (response) {
+                    if (response.success) {
+                        location.reload(); 
+                    } else {
+                        alert(response.message || 'Error deleting user.');
+                    }
+                });
+            }
+        });
+    });
+</script>

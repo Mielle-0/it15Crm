@@ -1,0 +1,249 @@
+@model PagedResult<AmazonReviewsCRM.Models.Review>
+
+@{
+    ViewData["Title"] = "ML Review Analysis Dashboard";
+}
+
+<div class="container my-4">
+
+    <div class="dashboard-header mb-4">
+        <div>
+            <h2 class="fw-bold mb-2">
+                <i class="fas fa-microscope me-2"></i>
+                ML Review Analysis
+            </h2>
+        </div>
+
+        <div class="d-flex gap-3 flex-wrap">
+            <div class="stat-badge">
+                <i class="fas fa-database text-primary"></i>
+                <div>
+                    <div class="stat-value">@ViewBag.TotalReviews?.ToString("N0")</div>
+                    <div class="stat-label">Total Batch</div>
+                </div>
+            </div>
+            <div class="stat-badge">
+                <i class="fas fa-check-circle text-success"></i>
+                <div>
+                    <div class="stat-value">@ViewBag.PositiveReviews?.ToString("N0")</div>
+                    <div class="stat-label">Positive Predictions</div>
+                </div>
+            </div>
+            <div class="stat-badge">
+                <i class="fas fa-exclamation-circle text-danger"></i>
+                <div>
+                    <div class="stat-value">@ViewBag.NegativeReviews?.ToString("N0")</div>
+                    <div class="stat-label">Negative Predictions</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modern-card">
+        <div class="card-header-gradient d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="fw-bold">
+                    <i class="fas fa-sliders-h me-2"></i>
+                    Dataset Controls
+                </div>
+            </div>
+            
+            <div class="d-flex align-items-center gap-3 flex-grow-1 flex-md-grow-0">
+                <form asp-action="Index" method="get" class="d-flex gap-2 w-100 flex-wrap justify-content-end">
+                    
+                    <div class="search-wrapper">
+                        <i class="fas fa-search search-icon"></i>
+                        <input type="text" name="searchTerm" class="search-input" value="@Context.Request.Query["searchTerm"]" placeholder="Search text...">
+                    </div>
+
+                    <div class="search-wrapper px-2">
+                        <select name="sentiment" class="search-input">
+                            <option value="">All Sentiments</option>
+                            <option value="Positive" selected="@(Context.Request.Query["sentiment"] == "Positive")">Positive</option>
+                            <option value="Negative" selected="@(Context.Request.Query["sentiment"] == "Negative")">Negative</option>
+                            <option value="Neutral" selected="@(Context.Request.Query["sentiment"] == "Neutral")">Neutral</option>
+                            <option value="Unprocessed" selected="@(Context.Request.Query["sentiment"] == "Unprocessed")">Unprocessed</option>
+                        </select>
+                    </div>
+
+                    <div class="search-wrapper px-2">
+                        <select name="confidenceFilter" class="search-input">
+                            <option value="">Any Confidence</option>
+                            <option value="under50" selected="@(Context.Request.Query["confidenceFilter"] == "under50")">⚠️ Edge Cases (< 50%)</option>
+                            <option value="over50" selected="@(Context.Request.Query["confidenceFilter"] == "over50")">&gt; 50% Confidence</option>
+                            <option value="over80" selected="@(Context.Request.Query["confidenceFilter"] == "over80")">&gt; 80% Confidence</option>
+                            <option value="over95" selected="@(Context.Request.Query["confidenceFilter"] == "over95")">&gt; 95% Certainty</option>
+                        </select>
+                    </div>
+
+                    <div class="search-wrapper px-2 border-start border-2 border-primary border-opacity-25 ps-3">
+                        <select name="sortOrder" class="search-input fw-bold text-primary">
+                            <option value="date_desc" selected="@(ViewBag.CurrentSort == "date_desc")">Sort: Newest</option>
+                            <option value="confidence_asc" selected="@(ViewBag.CurrentSort == "confidence_asc")">Sort: Lowest Confidence</option>
+                        </select>
+                    </div>
+
+
+                    <button type="submit" class="btn btn-light shadow-sm"><i class="fas fa-filter"></i></button>
+                </form>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table-modern" id="reviewsTable">
+                <thead>
+                    <tr>
+                        <th style="width: 5%; text-align: center;">
+                            <input class="form-check-input" type="checkbox" id="selectAll">
+                        </th>
+                        <th style="width: 15%;"><i class="fas fa-gamepad me-2"></i>Game</th>
+                        <th style="width: 35%;"><i class="fas fa-quote-left me-2"></i>Review Text & Flags</th>
+                        <th style="width: 15%;"><i class="fas fa-robot me-2"></i>AI Prediction</th>
+                        <th style="width: 10%; text-align: center;"><i class="fas fa-percentage me-2"></i>Conf.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Items.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="fas fa-filter fs-3 mb-2 d-block text-secondary"></i>
+                                No reviews match your dataset filters.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var review in Model.Items)
+                        {
+                            var sentimentObj = review.Sentiments?.FirstOrDefault();
+                            string aiSentiment = sentimentObj?.PredictedSentiment?.ToLower() ?? "unprocessed";
+                            decimal confidence = sentimentObj?.ConfidenceScore ?? 0m;
+                            
+                            // Detect Sarcasm / AI Mismatch 
+                            bool isMismatch = (review.ReviewRecommendation == true && aiSentiment == "negative") || 
+                                              (review.ReviewRecommendation == false && aiSentiment == "positive");
+
+                            <tr class="clickable-row" data-id="@review.ReviewId" style="cursor: pointer;" title="Click to view full review">
+                                <td class="text-center" onclick="event.stopPropagation();">
+                                    <input class="form-check-input review-checkbox" type="checkbox" value="@review.ReviewId">
+                                </td>
+                                <td>
+                                    <span class="fw-semibold d-block">@(review.Game?.AppName ?? "Unknown Game")</span>
+                                    <small class="text-muted">@(review.ReviewDate?.ToString("MMM dd, yyyy") ?? "N/A")</small>
+                                </td>
+                                <td>
+                                    <div class="text-muted small" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis;">
+                                        @(string.IsNullOrWhiteSpace(review.ReviewText) ? "No text provided." : review.ReviewText)
+                                    </div>
+                                    @if(isMismatch)
+                                    {
+                                        <div class="mt-1">
+                                            <span class="badge" style="background: #fff3cd; color: #856404; border: 1px solid #ffeeba;">
+                                                <i class="fas fa-exclamation-triangle me-1"></i> Ground Truth Mismatch
+                                            </span>
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (aiSentiment == "positive")
+                                    {
+                                        <span class="status-badge" style="background: #e6f4ea; color: #1e8e3e;"><i class="fas fa-robot text-primary me-1" style="font-size: 0.8em;"></i>Positive</span>
+                                    }
+                                    else if (aiSentiment == "negative")
+                                    {
+                                        <span class="status-badge" style="background: #ffe5e5; color: #dc3545;"><i class="fas fa-robot text-primary me-1" style="font-size: 0.8em;"></i>Negative</span>
+                                    }
+                                    else if (aiSentiment == "neutral")
+                                    {
+                                        <span class="status-badge" style="background: #f1f3f4; color: #5f6368;"><i class="fas fa-robot text-primary me-1" style="font-size: 0.8em;"></i>Neutral</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-badge" style="background: #fff3cd; color: #856404;"><i class="fas fa-hourglass-half me-1" style="font-size: 0.8em;"></i>Unprocessed</span>
+                                    }
+                                </td>
+                                <td class="text-center fw-bold">
+                                    @if (aiSentiment != "unprocessed")
+                                    {
+                                        var confPercent = Math.Round(confidence * 100, 1);
+                                        string confColor = confPercent < 50 ? "text-danger" : (confPercent > 80 ? "text-success" : "text-dark");
+                                        <span class="@confColor">@confPercent%</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalItems > Model.PageSize)
+        {
+            var totalPages = (int)Math.Ceiling((double)Model.TotalItems / Model.PageSize);
+            
+            <div class="d-flex justify-content-between align-items-center mt-3 px-4 pb-3">
+                <div class="text-muted small">
+                    Showing page <span class="fw-bold">@Model.PageNumber</span> of <span class="fw-bold">@totalPages</span>
+                </div>
+                <nav aria-label="Reviews pagination">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(Model.PageNumber == 1 ? "disabled" : "")">
+                            <a class="page-link shadow-sm" href="@Url.Action("Index", new { 
+                                page = Model.PageNumber - 1, 
+                                searchTerm = Context.Request.Query["searchTerm"], 
+                                sentiment = Context.Request.Query["sentiment"],
+                                confidenceFilter = Context.Request.Query["confidenceFilter"],
+                                sortOrder = Context.Request.Query["sortOrder"] 
+                            })">Previous</a>
+                        </li>
+                        
+                        @for (int i = 1; i <= totalPages; i++)
+                        {
+                            if (i == 1 || i == totalPages || (i >= Model.PageNumber - 2 && i <= Model.PageNumber + 2))
+                            {
+                                <li class="page-item @(i == Model.PageNumber ? "active" : "")">
+                                    <a class="page-link shadow-sm" href="@Url.Action("Index", new { 
+                                        page = i, 
+                                        searchTerm = Context.Request.Query["searchTerm"], 
+                                        sentiment = Context.Request.Query["sentiment"],
+                                        confidenceFilter = Context.Request.Query["confidenceFilter"],
+                                        sortOrder = Context.Request.Query["sortOrder"] 
+                                    })">@i</a>
+                                </li>
+                            }
+                            else if (i == Model.PageNumber - 3 || i == Model.PageNumber + 3)
+                            {
+                                <li class="page-item disabled"><span class="page-link shadow-sm">...</span></li>
+                            }
+                        }
+
+                        <li class="page-item @(Model.PageNumber == totalPages ? "disabled" : "")">
+                            <a class="page-link shadow-sm" href="@Url.Action("Index", new { 
+                                page = Model.PageNumber + 1, 
+                                searchTerm = Context.Request.Query["searchTerm"], 
+                                sentiment = Context.Request.Query["sentiment"],
+                                confidenceFilter = Context.Request.Query["confidenceFilter"],
+                                sortOrder = Context.Request.Query["sortOrder"] 
+                            })">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+</div>
+
+<div id="reviewModalContainer"></div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/user-management.css" asp-append-version="true" />
+}
+
+@section Scripts{
+    <partial name="_ReviewsScript" />
+}

@@ -1,0 +1,131 @@
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    $(document).ready(function () {
+        
+        // ==========================================
+        // 1. LOAD DATA FROM VIEWBAG
+        // ==========================================
+        // Using Html.Raw and Json.Serialize safely converts C# arrays into JavaScript arrays
+        const posCount = @(ViewBag.PosCount ?? 0);
+        const neuCount = @(ViewBag.NeuCount ?? 0);
+        const negCount = @(ViewBag.NegCount ?? 0);
+
+        const timelineLabels = @Html.Raw(Json.Serialize(ViewBag.TimelineLabels ?? new string[] {}));
+        const timelineData = @Html.Raw(Json.Serialize(ViewBag.TimelineData ?? new int[] {}));
+
+        // ==========================================
+        // 2. LIFETIME SENTIMENT DONUT CHART
+        // ==========================================
+        const donutCtx = document.getElementById('sentimentDonutChart');
+        if (donutCtx) {
+            new Chart(donutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Positive', 'Neutral', 'Negative'],
+                    datasets: [{
+                        data: [posCount, neuCount, negCount],
+                        backgroundColor: [
+                            '#198754', // Success Green
+                            '#6c757d', // Secondary Gray
+                            '#dc3545'  // Danger Red
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '75%', // Makes the donut ring thinner and more modern
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // 3. HISTORICAL REVIEW TIMELINE CHART
+        // ==========================================
+        const timelineCtx = document.getElementById('lifetimeTimelineChart');
+        if (timelineCtx) {
+            new Chart(timelineCtx, {
+                type: 'line',
+                data: {
+                    labels: timelineLabels,
+                    datasets: [{
+                        label: 'Reviews Posted',
+                        data: timelineData,
+                        borderColor: '#0d6efd', // Primary Blue
+                        backgroundColor: 'rgba(13, 110, 253, 0.1)', // Light Blue Fill
+                        borderWidth: 2,
+                        pointBackgroundColor: '#0d6efd',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#0d6efd',
+                        pointRadius: 3,
+                        pointHoverRadius: 5,
+                        fill: true,
+                        tension: 0.3 // Adds a slight curve to the line
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false // Hide legend since there's only one line
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                borderDash: [2, 4],
+                                color: '#e9ecef'
+                            },
+                            ticks: {
+                                precision: 0 // Prevent decimals on review counts
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                maxTicksLimit: 10 // Prevents labels from overlapping on long timelines
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            });
+        }
+    });
+
+    // ==========================================
+    // 4. ACTION FUNCTIONS
+    // ==========================================
+    function viewReviewDetails(reviewText) {
+        if (!reviewText) return;
+        
+        // This redirects the developer to the main Reviews table, 
+        // passing the specific Review ID into your search/filter bar so they can see it instantly.
+        window.location.href = '@Url.Action("Index", "Reviews")?searchTerm=' + reviewText;
+    }
+</script>

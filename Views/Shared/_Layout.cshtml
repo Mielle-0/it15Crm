@@ -1,0 +1,79 @@
+﻿
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - AmazonReviewsCRM</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/AmazonReviewsCRM.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <div class="sidebar">
+        <h4 class="text-center mb-4">📊 CRM</h4>
+        
+        <a href="/Dashboard" class="menu-link"><i class="fas fa-home me-2"></i> Dashboard</a>
+
+        @if((await AuthorizationService.AuthorizeAsync(User, "ManageGames")).Succeeded)
+        {
+            <a href="/Games/" data-menu-key="games" class="menu-link"><i class="fas fa-gamepad me-2"></i> Games</a>
+        }
+        
+        @if((await AuthorizationService.AuthorizeAsync(User, "ManageReviews")).Succeeded)
+        {
+            <a href="/Reviews/" data-menu-key="reviews" class="menu-link"><i class="fas fa-star me-2"></i> Reviews</a>
+        }
+
+        @if((await AuthorizationService.AuthorizeAsync(User, "ManageTrends")).Succeeded)
+        {
+            <a href="/Trends/" data-menu-key="trends" class="menu-link"><i class="fas fa-chart-line me-2"></i> Trends</a>
+        }
+        
+        @if((await AuthorizationService.AuthorizeAsync(User, "ManageAlerts")).Succeeded)
+        {
+            <a href="/Alerts/" data-menu-key="Alerts" class="menu-link"><i class="fas fa-bell me-2"></i> Alerts</a>
+        }
+        
+        @if((await AuthorizationService.AuthorizeAsync(User, "ManageModel")).Succeeded)
+        {
+            <a href="/Model/" data-menu-key="model" class="menu-link"><i class="fas fa-brain me-2"></i> Model</a>
+        }
+        
+        @if((await AuthorizationService.AuthorizeAsync(User, "ManageReports")).Succeeded)
+        {
+            <a href="/Reports/" data-menu-key="Reports" class="menu-link"><i class="fas fa-file-alt me-2"></i> Reports</a>
+        }
+        
+        @if((await AuthorizationService.AuthorizeAsync(User, "ManageUsers")).Succeeded)
+        {
+            <a href="/Usermanagement/" class="menu-link"><i class="fa fa-users me-2"></i> User Management</a>
+        }
+
+        <a href="/Profile" class="menu-link"><i class="fas fa-user me-2"></i> Profile</a>
+
+        <a href="/Auth/Logout" class="text-danger mt-3"><i class="fa fa-sign-out-alt me-2"></i> Logout</a>
+    </div>
+
+    <div class="content">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

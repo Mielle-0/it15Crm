@@ -1,0 +1,432 @@
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const searchInput = document.getElementById('gameSearchInput');
+    const suggestionsBox = document.getElementById('gameSuggestions');
+    const searchedGamesList = document.getElementById('searchedGamesList');
+    let timeoutId;
+    let portfolioChart = null;
+    let timelineChart = null;
+    let confidenceChart = null;
+    let lengthChart = null;
+    let stressTestChart = null;
+    let activeGames = new Set();
+
+    // 1. Handle Typing in the Search Box
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            clearTimeout(timeoutId);
+            const currentTerm = this.value.trim();
+
+            if (currentTerm.length < 3) {
+                if (suggestionsBox) suggestionsBox.style.display = 'none';
+                return;
+            }
+
+            timeoutId = setTimeout(async () => {
+                try {
+                    const response = await fetch(`/Trends/SearchGamesAutocomplete?q=${encodeURIComponent(currentTerm)}`);
+                    const games = await response.json();
+
+                    if (!suggestionsBox) return;
+                    suggestionsBox.innerHTML = ''; 
+
+                    if (games.length > 0) {
+                        games.forEach(game => {
+                            const item = document.createElement('a');
+                            item.classList.add('dropdown-item', 'py-2', 'text-sm', 'text-dark');
+                            item.href = '#';
+                            item.innerHTML = `<i class="fas fa-gamepad text-muted me-2"></i> ${game}`;
+                            
+                            item.addEventListener('click', function(e) {
+                                e.preventDefault();
+                                addGameBadge(game);
+                                searchInput.value = ''; 
+                                suggestionsBox.style.display = 'none';
+                                searchInput.focus();
+                            });
+                            suggestionsBox.appendChild(item);
+                        });
+                        suggestionsBox.style.display = 'block';
+                    } else {
+                        suggestionsBox.innerHTML = '<span class="dropdown-item text-muted fst-italic">No games found</span>';
+                        suggestionsBox.style.display = 'block';
+                    }
+                } catch (error) { console.error("Autocomplete error:", error); }
+            }, 300);
+        });
+    }
+
+    // Intercept the "Enter" key inside the search box
+    if (searchInput) {
+        searchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault(); // Stop the form from refreshing the page
+                
+                // Optional: If they press Enter, automatically trigger the Apply button to load charts
+                const applyBtn = document.getElementById('applyDataFilters');
+                if (applyBtn) {
+                    applyBtn.click();
+                }
+            }
+        });
+    }
+
+    // 2. Handle creating the visual pill/badge
+    function addGameBadge(gameName) {
+        if (!searchedGamesList) return;
+        if (activeGames.has(gameName)) return;
+        activeGames.add(gameName);
+
+        const emptyStateText = searchedGamesList.querySelector('.fst-italic');
+        if (emptyStateText) emptyStateText.style.display = 'none';
+
+        const badge = document.createElement('span');
+        badge.className = 'badge bg-white text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2 shadow-sm d-flex align-items-center gap-2';
+        
+        badge.innerHTML = `
+            <i class="fas fa-gamepad text-muted" style="font-size: 0.75rem;"></i>
+            <span class="game-name-value">${gameName}</span>
+            <a href="#" class="text-muted text-decoration-none hover-danger remove-game"><i class="fas fa-times"></i></a>
+        `;
+
+        badge.querySelector('.remove-game').addEventListener('click', function(e) {
+            e.preventDefault();
+            badge.remove(); 
+            activeGames.delete(gameName); 
+            
+            if (activeGames.size === 0 && emptyStateText) {
+                emptyStateText.style.display = 'block';
+            }
+        });
+
+        searchedGamesList.appendChild(badge);
+    }
+
+    // Hide suggestions when clicking outside
+    document.addEventListener('click', function(e) {
+        if (searchInput && suggestionsBox) {
+            if (!searchInput.contains(e.target) && !suggestionsBox.contains(e.target)) {
+                suggestionsBox.style.display = 'none';
+            }
+        }
+    });
+
+    // 3. Helper function to grab the filter values and build a URL Query String
+    function buildQueryString() {
+        const start = document.getElementById('startDateFilter')?.value;
+        const end = document.getElementById('endDateFilter')?.value;
+        const sentiment = document.getElementById('sentimentFilter')?.value;
+        const confidence = document.getElementById('confidenceFilter')?.value;
+        
+        const params = new URLSearchParams();
+        
+        if (typeof activeGames !== 'undefined' && activeGames.size > 0) {
+            params.append('searchGame', Array.from(activeGames).join(','));
+        }
+
+        if (start) params.append('startDate', start);
+        if (end) params.append('endDate', end);
+        if (sentiment) params.append('sentiment', sentiment);
+        if (confidence) params.append('confidence', confidence);
+        
+        const queryString = params.toString();
+        return queryString ? `?${queryString}` : '';
+    }
+
+    // 4. Wire up the Apply Button to reload all charts safely
+    const applyBtn = document.getElementById('applyDataFilters');
+    if (applyBtn) {
+        applyBtn.addEventListener('click', function(e) {
+            e.preventDefault(); 
+            // Note: If you changed Portfolio to Score Alignment, update this function name!
+            if (typeof loadPortfolioBreakdown === "function") loadPortfolioBreakdown();
+            if (typeof loadTimelineData === "function") loadTimelineData();
+            if (typeof loadConfidenceDistribution === "function") loadConfidenceDistribution();
+            if (typeof loadReviewLengthData === "function") loadReviewLengthData();
+            if (typeof loadStressTestScatter === "function") loadStressTestScatter();
+        });
+    }
+
+    // 5. UI Toggle: Chart Display Selector safely
+    const chartSelector = document.getElementById('chartDisplaySelector');
+    const allWrappers = [
+        'portfolioWrapper', 
+        'timelineWrapper', 
+        'confidenceWrapper', 
+        'lengthWrapper', 
+        'stressTestWrapper'
+    ];
+
+    if (chartSelector) {
+        chartSelector.addEventListener('change', function() {
+            const selectedValue = this.value;
+
+            allWrappers.forEach(wrapperId => {
+                const element = document.getElementById(wrapperId);
+                if (!element) return;
+
+                if (selectedValue === 'all' || selectedValue === wrapperId) {
+                    element.style.display = ''; 
+                } else {
+                    element.style.display = 'none';
+                }
+            });
+        });
+    }
+
+    // 6. Standard color palette
+    const colors = {
+        positive: '#198754', 
+        neutral: '#6c757d',  
+        negative: '#dc3545', 
+        primary: '#0d6efd',  
+        info: '#0dcaf0'      
+    };
+
+    // 7. Hydrate UI from URL on load (so if a user refreshes, their games stay!)
+    const urlParams = new URLSearchParams(window.location.search);
+    const existingGames = urlParams.get('searchGame');
+    if (existingGames) {
+        // Split by comma, trim, and add the visual badges back
+        existingGames.split(',').forEach(game => {
+            if (game.trim()) {
+                addGameBadge(game.trim());
+            }
+        });
+    }
+
+    // Initial Load - Trigger click if button exists, otherwise load charts directly
+    if (applyBtn) {
+        applyBtn.click();
+    } else {
+        if (typeof loadPortfolioBreakdown === "function") loadPortfolioBreakdown();
+        if (typeof loadTimelineData === "function") loadTimelineData();
+        if (typeof loadConfidenceDistribution === "function") loadConfidenceDistribution();
+        if (typeof loadReviewLengthData === "function") loadReviewLengthData();
+        if (typeof loadStressTestScatter === "function") loadStressTestScatter();
+    }
+
+
+
+    // 1. Portfolio Breakdown (100% Stacked Bar)
+    async function loadPortfolioBreakdown() {
+        try {
+            const url = '/Trends/GetPortfolioBreakdown' + buildQueryString();
+            const response = await fetch(url);
+            const data = await response.json();
+
+            let totalPositive = 0;
+            let totalReviews = 0;
+            const labels = [];
+            const positiveData = [];
+            const neutralData = [];
+            const negativeData = [];
+
+            data.forEach(item => {
+                labels.push(item.game);
+                positiveData.push(item.positive);
+                neutralData.push(item.neutral);
+                negativeData.push(item.negative);
+            });
+
+            // DESTROY existing chart before redrawing
+            if (portfolioChart) portfolioChart.destroy();
+
+            // ASSIGN new chart to the global variable
+            portfolioChart = new Chart(document.getElementById('portfolioChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Positive', data: positiveData, backgroundColor: colors.positive },
+                        { label: 'Neutral', data: neutralData, backgroundColor: colors.neutral },
+                        { label: 'Negative', data: negativeData, backgroundColor: colors.negative }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true },
+                        y: { stacked: true, beginAtZero: true }
+                    }
+                }
+            });
+        } catch (error) { console.error("Error loading Portfolio data:", error); }
+    }
+
+    // 2. Timeline Post-Mortem (Line Chart)
+    async function loadTimelineData() {
+        try {
+            const url = '/Trends/GetTimelineData' + buildQueryString();
+            const response = await fetch(url);
+            const data = await response.json();
+
+            if (timelineChart) timelineChart.destroy();
+
+            timelineChart = new Chart(document.getElementById('timelineChart'), {
+                type: 'line',
+                data: {
+                    labels: data.map(d => d.date),
+                    datasets: [
+                        {
+                            label: 'Positive Spikes',
+                            data: data.map(d => d.positive),
+                            borderColor: colors.positive,
+                            backgroundColor: colors.positive,
+                            tension: 0.3
+                        },
+                        {
+                            label: 'Negative Spikes',
+                            data: data.map(d => d.negative),
+                            borderColor: colors.negative,
+                            backgroundColor: colors.negative,
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        } catch (error) { console.error("Error loading Timeline data:", error); }
+    }
+
+    // 3. AI Confidence Distribution (Histogram/Bar)
+    async function loadConfidenceDistribution() {
+        try {
+            const url = '/Trends/GetConfidenceDistribution' + buildQueryString();
+            const response = await fetch(url);
+            const data = await response.json();
+
+            if (confidenceChart) confidenceChart.destroy();
+
+            confidenceChart = new Chart(document.getElementById('confidenceChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.map(d => d.bracket),
+                    datasets: [{
+                        label: 'Volume of Reviews',
+                        data: data.map(d => d.count),
+                        backgroundColor: colors.primary,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        } catch (error) { console.error("Error loading Confidence data:", error); }
+    }
+
+    // 4. Sentiment vs. Review Length (Bar Chart)
+    async function loadReviewLengthData() {
+        try {
+            const url = '/Trends/GetReviewLengthData' + buildQueryString();
+            const response = await fetch(url);
+            const data = await response.json();
+
+            const bgColors = data.map(d => {
+                if (d.sentiment === 'Positive') return colors.positive;
+                if (d.sentiment === 'Negative') return colors.negative;
+                return colors.neutral;
+            });
+
+            if (lengthChart) lengthChart.destroy();
+
+            lengthChart = new Chart(document.getElementById('lengthChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.map(d => d.sentiment),
+                    datasets: [{
+                        label: 'Average Character Count',
+                        data: data.map(d => d.averageLength),
+                        backgroundColor: bgColors,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        } catch (error) { console.error("Error loading Length data:", error); }
+    }
+
+    // 5. The "Model Stress Test" Scatter Plot
+    async function loadStressTestScatter() {
+        try {
+            const url = '/Trends/GetStressTestScatterData' + buildQueryString();
+            const response = await fetch(url);
+            const rawData = await response.json();
+
+            const formattedData = rawData.map(d => ({
+                x: d.x,
+                y: d.y,
+                game: d.game,
+                sentiment: d.sentiment,
+                snippet: d.snippet,
+                backgroundColor: d.sentiment === 'Positive' ? colors.positive :
+                                (d.sentiment === 'Negative' ? colors.negative : colors.neutral)
+            }));
+
+            if (stressTestChart) stressTestChart.destroy();
+
+            stressTestChart = new Chart(document.getElementById('stressTestChart'), {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Review Analysis',
+                        data: formattedData,
+                        pointBackgroundColor: formattedData.map(d => d.backgroundColor),
+                        pointBorderColor: 'transparent',
+                        pointRadius: 5,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    const point = context.raw;
+                                    return [
+                                        `Game: ${point.game}`,
+                                        `AI Verdict: ${point.sentiment} (${point.y}%)`,
+                                        `Length: ${point.x} Characters`,
+                                        `Text: "${point.snippet}"`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            title: { display: true, text: 'Review Length (Characters)' },
+                            beginAtZero: true 
+                        },
+                        y: { 
+                            title: { display: true, text: 'AI Confidence Score (%)' },
+                            beginAtZero: true, 
+                            max: 105
+                        }
+                    }
+                }
+            });
+        } catch (error) { console.error("Error loading Scatter data:", error); }
+    }
+});
+</script>

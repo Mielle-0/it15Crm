@@ -1,0 +1,58 @@
+<div class="row mb-5 g-4">
+    <div class="col-md-3">
+        <div class="kpi-card kpi-primary">
+            <div class="kpi-icon">
+                <i class="fas fa-comments"></i>
+            </div>
+            <div class="kpi-content">
+                <h6 class="kpi-label">Total Reviews</h6>
+                <h2 class="kpi-number">@(ViewBag.TotalReviews ?? 0)</h2>
+                <div class="kpi-trend positive">
+                    <i class="fas fa-arrow-up"></i> +12.5%
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card kpi-success">
+            <div class="kpi-icon">
+                <i class="fas fa-thumbs-up"></i>
+            </div>
+            <div class="kpi-content">
+                <h6 class="kpi-label">Positive %</h6>
+                <h2 class="kpi-number text-success">@((ViewBag.PositivePct ?? 0.0).ToString("F1"))%</h2>
+                <div class="kpi-trend positive">
+                    <i class="fas fa-arrow-up"></i> +3.2%
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card kpi-danger">
+            <div class="kpi-icon">
+                <i class="fas fa-thumbs-down"></i>
+            </div>
+            <div class="kpi-content">
+                <h6 class="kpi-label">Negative %</h6>
+                <h2 class="kpi-number text-danger">@((ViewBag.NegativePct ?? 0.0).ToString("F1"))%</h2>
+                <div class="kpi-trend negative">
+                    <i class="fas fa-arrow-down"></i> -1.8%
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card kpi-warning">
+            <div class="kpi-icon">
+                <i class="fas fa-star"></i>
+            </div>
+            <div class="kpi-content">
+                <h6 class="kpi-label">Avg Rating</h6>
+                <h2 class="kpi-number text-primary">@((ViewBag.AvgRating ?? 0.0).ToString("F1")) ⭐</h2>
+                <div class="kpi-trend positive">
+                    <i class="fas fa-arrow-up"></i> +0.3
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

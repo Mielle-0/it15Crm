@@ -1,0 +1,15 @@
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+    $("#testBtn").click(function () {
+        var text = $("#sampleText").val();
+        if (text.trim() === "") return;
+
+        $.post("/Model/Test", { sampleText: text }, function (data) {
+            $("#testResult")
+                .removeClass("d-none alert-success alert-danger")
+                .addClass(data.Prediction === "Positive" ? "alert-success" : "alert-danger")
+                .html("<b>Prediction:</b> " + data.Prediction + " (" + (data.Confidence * 100).toFixed(1) + "% confidence)");
+        });
+    });
+</script>

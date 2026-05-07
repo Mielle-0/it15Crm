@@ -1,0 +1,99 @@
+@model AmazonReviewsCRM.Models.User
+
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="container-fluid mt-4">
+    
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="fas fa-check-circle me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm border-0 rounded-lg text-center p-4">
+                <div class="mb-3 d-flex justify-content-center">
+                    <div class="d-flex align-items-center justify-content-center bg-primary text-white rounded-circle shadow" 
+                         style="width: 120px; height: 120px; font-size: 3rem; font-weight: 600;">
+                        @(string.IsNullOrEmpty(Model.Name) ? "U" : Model.Name.Substring(0, 1).ToUpper())
+                    </div>
+                </div>
+                <h4 class="fw-bold mb-1">@Model.Name</h4>
+                <p class="text-muted mb-3 text-capitalize">@Model.Role</p>
+                
+                <div>
+                    @if (Model.Active)
+                    {
+                        <span class="badge bg-success px-3 py-2 rounded-pill"><i class="fas fa-check-circle me-1"></i> Active</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger px-3 py-2 rounded-pill"><i class="fas fa-times-circle me-1"></i> Inactive</span>
+                    }
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0 rounded-lg">
+                <div class="card-header bg-white border-bottom-0 pt-4 pb-0">
+                    <h5 class="fw-bold"><i class="fas fa-user-cog me-2 text-primary"></i> Edit Profile</h5>
+                </div>
+                <div class="card-body pt-3">
+                    <form asp-controller="Profile" asp-action="UpdateProfile" method="post">
+                        
+                        <h6 class="fw-bold text-secondary mb-3">Basic Information</h6>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">Full Name</label>
+                                <input type="text" name="Name" class="form-control" value="@Model.Name" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">Email Address</label>
+                                <input type="email" name="Email" class="form-control" value="@Model.Email" required />
+                            </div>
+                        </div>
+                        
+                        <hr class="my-4 text-muted" />
+
+                        <h6 class="fw-bold text-secondary mb-3">
+                            Change Password 
+                            <span class="text-muted fw-normal" style="font-size: 0.85rem;">(Leave blank to keep your current password)</span>
+                        </h6>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">New Password</label>
+                                <input type="password" name="NewPassword" class="form-control" minlength="6" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">Confirm New Password</label>
+                                <input type="password" name="ConfirmPassword" class="form-control" minlength="6" />
+                            </div>
+                        </div>
+
+                        <hr class="my-4 text-muted" />
+                        
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                                <i class="fas fa-save me-1"></i> Save All Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

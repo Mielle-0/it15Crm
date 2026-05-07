@@ -1,0 +1,17 @@
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+*.cache
+*.json
+AmazonReviewsCRM.csproj
+AmazonReviewsCRM.sln
+appsettings.Development.json
+appsettings.json
+publish/
+appsettings.txt
+users.txt
+.publish/
+publish-output-files/
+TODO

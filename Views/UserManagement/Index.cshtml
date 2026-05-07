@@ -1,0 +1,121 @@
+@model IEnumerable<AmazonReviewsCRM.Models.User>
+
+@{
+    ViewData["Title"] = "User Management";
+}
+
+<div class="container my-4">
+
+    <div class="dashboard-header">
+        <div>
+            <h2 class="fw-bold mb-2">
+                <i class="fas fa-users me-2"></i>
+                User Management
+            </h2>
+        </div>
+
+        <div class="d-flex gap-3">
+            <div class="stat-badge">
+                <i class="fas fa-user-check"></i>
+                <div>
+                    <div class="stat-value">@Model.Count(u => u.Active)</div>
+                    <div class="stat-label">Active Users</div>
+                </div>
+            </div>
+            <div class="stat-badge">
+                <i class="fas fa-user-shield"></i>
+                <div>
+                    <div class="stat-value">@Model.Count()</div>
+                    <div class="stat-label">Total Users</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="modern-card">
+        <div class="card-header-gradient d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <i class="fas fa-list me-2"></i>
+                User Directory
+            </div>
+            
+            <div class="d-flex align-items-center gap-3 flex-grow-1 flex-md-grow-0">
+                <form method="get" asp-action="Index" class="m-0 flex-grow-1 flex-md-grow-0">
+                    <div class="search-wrapper">
+                        <i class="fas fa-search search-icon"></i>
+                        <input type="text" name="searchString" class="search-input" placeholder="Search users..." value="@ViewData["CurrentFilter"]" />
+                    </div>
+                </form>
+                <button type="button" class="btn-add-user flex-shrink-0">
+                    <i class="fas fa-plus me-2"></i>Add User
+                </button>
+            </div>
+        </div>
+        <!-- <div class="card-header-gradient">
+            <i class="fas fa-list me-2"></i>
+            User Directory
+        </div> -->
+        <div class="table-responsive">
+            <table class="table-modern">
+                
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-user me-2"></i>Name</th>
+                        <th><i class="fas fa-envelope me-2"></i>Email</th>
+                        <th><i class="fas fa-shield-alt me-2"></i>Role</th>
+                        <th><i class="fas fa-circle me-2"></i>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Model)
+                    {
+                        <tr class="user-row" data-id="@u.UserId" style="cursor: pointer;" title="Click to edit user">
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="user-avatar">
+                                        @u.Name?.Substring(0, 1).ToUpper()
+                                    </div>
+                                    <span class="fw-semibold">@u.Name</span>
+                                </div>
+                            </td>
+                            <td>@u.Email</td>
+                            <td>
+                                <span class="role-badge role-@u.Role?.ToLower()">
+                                    @if (u.Role == "Admin") { <i class="fas fa-crown me-1"></i> }
+                                    else if (u.Role == "Manager") { <i class="fas fa-user-tie me-1"></i> }
+                                    else { <i class="fas fa-user me-1"></i> }
+                                    @u.Role
+                                </span>
+                            </td>
+                            <td>
+                                @if (u.Active)
+                                {
+                                    <span class="status-badge status-active">
+                                        <i class="fas fa-check-circle me-1"></i> Active
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-inactive">
+                                        <i class="fas fa-times-circle me-1"></i> Inactive
+                                    </span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/user-management.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <partial name="_UserManagementModal">
+    <partial name="_UserManagementScripts">
+}

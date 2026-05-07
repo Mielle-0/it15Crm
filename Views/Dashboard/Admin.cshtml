@@ -1,0 +1,237 @@
+@{
+    ViewData["Title"] = "System Admin Dashboard";
+}
+
+<style>
+.table-scrollable {
+    max-height: calc(100vh - 380px); 
+    overflow-y: auto;
+}
+
+.table-scrollable thead th {
+    position: sticky;
+    top: 0;
+    background-color: #f8f9fa; 
+    z-index: 1;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05); 
+}
+</style>
+
+
+<div class="container-fluid mt-2">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold text-dark"><i class="fas fa-server me-2 text-primary"></i> System Health & AI Monitor</h4>
+        <span class="text-muted small">Last updated: @DateTime.Now.ToString("g")</span>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 rounded-lg border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase mb-1">Active Users</div>
+                    <div class="d-flex align-items-center">
+                        <h3 class="fw-bold mb-0 me-2">@ViewBag.ActiveUsers</h3>
+                        <span class="text-muted small">/ @ViewBag.TotalUsers total</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 rounded-lg border-start border-success border-4">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase mb-1">Dataset Size</div>
+                    <h3 class="fw-bold mb-0">@ViewBag.TotalReviewsProcessed.ToString("N0")</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 rounded-lg border-start border-warning border-4">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase mb-1">AI Model Flags</div>
+                    <div class="d-flex align-items-center">
+                        <h3 class="fw-bold mb-0 me-2 text-warning">@ViewBag.LowConfidenceCount</h3>
+                        <span class="badge bg-warning text-dark"><i class="fas fa-brain me-1"></i> Retrain Needed</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 rounded-lg border-start @(ViewBag.IsMlApiOnline ? "border-info" : "border-danger") border-4">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase mb-1">ML API Status</div>
+                    
+                    @if (ViewBag.IsMlApiOnline)
+                    {
+                        <h3 class="fw-bold mb-0 text-success"><i class="fas fa-check-circle me-1"></i> Online</h3>
+                    }
+                    else
+                    {
+                        <h3 class="fw-bold mb-0 text-danger"><i class="fas fa-times-circle me-1"></i> Offline</h3>
+                    }
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-lg d-flex flex-column">
+                
+                <div class="card-header bg-white border-bottom-0 pt-4 pb-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0"><i class="fas fa-exclamation-triangle me-2 text-warning"></i> Low Confidence AI Sentiment Alerts</h5>
+                    <a href="/Model" class="btn btn-sm btn-outline-primary">Go to Model Settings</a>
+                </div>
+                
+                <div class="card-body pt-0 px-0 pb-0 table-responsive table-scrollable">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-muted small text-uppercase border-bottom">
+                            <tr>
+                                <th class="ps-4">Date</th>
+                                <th>Game</th>
+                                <th>Predicted Sentiment</th>
+                                <th>Confidence Score</th>
+                                <th>Truncated Review Text</th>
+                                <th class="pe-4">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (ViewBag.Alerts != null && ViewBag.Alerts.Count > 0)
+                            {
+                                foreach (var alert in ViewBag.Alerts)
+                                {
+                                    <tr>
+                                        <td class="text-muted small ps-4">@alert.ReviewDate.ToString("MMM dd, yyyy")</td>
+                                        <td class="fw-bold">@alert.Game</td>
+                                        <td>
+                                            @if(alert.PredictedSentiment.ToLower() == "positive")
+                                            {
+                                                <span class="badge bg-success bg-opacity-10 text-success px-2 py-1">Positive</span>
+                                            }
+                                            else if (alert.PredictedSentiment.ToLower() == "negative")
+                                            {
+                                                <span class="badge bg-danger bg-opacity-10 text-danger px-2 py-1">Negative</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary bg-opacity-10 text-secondary px-2 py-1">Neutral</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <span class="me-2 small fw-bold">@(Math.Round(alert.ConfidenceScore * 100, 1))%</span>
+                                                <div class="progress flex-grow-1" style="height: 6px;">
+                                                    <div class="progress-bar bg-warning" role="progressbar" style="width: @(alert.ConfidenceScore * 100)%"></div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="small text-muted" style="max-width: 300px;">
+                                            <div class="text-truncate">
+                                                @alert.ReviewText
+                                            </div>
+                                        </td>
+                                        <td class="pe-4">
+                                            <button type="button" class="btn btn-sm btn-light border shadow-sm" 
+                                                    title="Manually Override"
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#overrideModal"
+                                                    data-id="@alert.ReviewId"
+                                                    data-game="@alert.Game"
+                                                    data-sentiment="@alert.PredictedSentiment"
+                                                    data-review="@alert.ReviewText">
+                                                <i class="fas fa-edit text-primary"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="6" class="text-center py-5 text-muted">
+                                        <i class="fas fa-check-circle text-success fs-4 mb-2 d-block"></i>
+                                        No low-confidence alerts. The AI model is performing well!
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer bg-white border-top pt-3 pb-3 d-flex flex-column flex-lg-row justify-content-between align-items-center gap-3">
+    
+                    <span class="text-muted small text-center text-lg-start">
+                        Showing @(((ViewBag.CurrentPage - 1) * 10) + 1) to @Math.Min(ViewBag.CurrentPage * 10, (int)ViewBag.TotalItems) of @ViewBag.TotalItems entries
+                    </span>
+                    
+                    <nav aria-label="Alerts pagination">
+                        <ul class="pagination pagination-sm mb-0 flex-nowrap">
+                            
+                            @{
+                                int currentPage = ViewBag.CurrentPage;
+                                int totalPages = ViewBag.TotalPages;
+                                
+                                // We want to show a maximum of 5 page numbers at a time
+                                int startPage = Math.Max(1, currentPage - 2);
+                                int endPage = Math.Min(totalPages, currentPage + 2);
+
+                                // Adjust the window if we are near the very beginning or the very end
+                                if (startPage == 1) 
+                                {
+                                    endPage = Math.Min(totalPages, 5);
+                                }
+                                if (endPage == totalPages) 
+                                {
+                                    startPage = Math.Max(1, totalPages - 4);
+                                }
+                            }
+
+                            <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                                <a class="page-link" href="/Dashboard?page=@(currentPage - 1)" tabindex="-1" aria-disabled="@(currentPage <= 1 ? "true" : "false")">Previous</a>
+                            </li>
+
+                            @if (startPage > 1)
+                            {
+                                <li class="page-item"><a class="page-link" href="/Dashboard?page=1">1</a></li>
+                                @if (startPage > 2)
+                                {
+                                    <li class="page-item disabled"><span class="page-link border-0 text-muted">...</span></li>
+                                }
+                            }
+
+                            @for (int i = startPage; i <= endPage; i++)
+                            {
+                                <li class="page-item @(currentPage == i ? "active" : "")">
+                                    <a class="page-link" href="/Dashboard?page=@i">@i</a>
+                                </li>
+                            }
+
+                            @if (endPage < totalPages)
+                            {
+                                @if (endPage < totalPages - 1)
+                                {
+                                    <li class="page-item disabled"><span class="page-link border-0 text-muted">...</span></li>
+                                }
+                                <li class="page-item"><a class="page-link" href="/Dashboard?page=@totalPages">@totalPages</a></li>
+                            }
+
+                            <li class="page-item @(currentPage >= totalPages || totalPages == 0 ? "disabled" : "")">
+                                <a class="page-link" href="/Dashboard?page=@(currentPage + 1)">Next</a>
+                            </li>
+                            
+                        </ul>
+                    </nav>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_AdminModal" />
+}

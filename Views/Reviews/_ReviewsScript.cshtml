@@ -1,0 +1,190 @@
+<script>
+    $(document).ready(function () {
+
+        // ==========================================
+        // 1. MODAL LOADING & SUBMISSION LOGIC
+        // ==========================================
+
+        // Function to load the modal
+        function loadEditModal(id) {
+            $.get('@Url.Action("Edit", "Reviews")/' + id, function (data) {
+                $('#reviewModalContainer').html(data);
+                $('#reviewModal').modal('show'); 
+            }).fail(function() {
+                alert("Failed to load the review details.");
+            });
+        }
+
+        // Handle AJAX form submission for the Edit Modal
+        $(document).on('submit', '#reviewForm', function (e) {
+            e.preventDefault();
+            var $form = $(this);
+            
+            // Fallback URL just in case your <form> tag is missing the action attribute
+            var postUrl = $form.attr('action') || '@Url.Action("Edit", "Reviews")';
+
+            // Upgraded to $.ajax for better error tracking
+            $.ajax({
+                type: 'POST',
+                url: postUrl,
+                data: $form.serialize(),
+                success: function (response) {
+                    if (response.success) {
+                        $('#reviewModal').modal('hide');
+                        location.reload(); // Refresh to show updated data
+                    } else {
+                        // Replace modal content with form containing validation errors
+                        $('#reviewModalContainer').html(response); 
+                    }
+                },
+                error: function (xhr) {
+                    console.error("Form Submit Error:", xhr);
+                    alert("Failed to submit the form. Please check the console for errors.");
+                }
+            });
+        });
+
+        // ==========================================
+        // 2. AI PREDICTION & OVERRIDE LOGIC
+        // ==========================================
+
+        // Handle Sentiment Override Dropdown Change
+        $(document).on('change', '#PredictedSentiment', function() {
+            $('#ConfidenceScore').val(1.0); // Set hidden input to 1.0 (100%)
+            
+            $('#confidenceDisplay')
+                .text('100% (Manual)')
+                .removeClass('bg-primary')
+                .addClass('bg-success');
+        });
+
+        // Handle Rerun AI Button Click
+        $(document).on('click', '#btnRerunApi', function() {
+            var $btn = $(this);
+            var originalHtml = $btn.html();
+            
+            var reviewText = $('#ReviewText').val(); 
+            var reviewId = parseInt($('#ReviewId').val());
+
+            if (!reviewText || isNaN(reviewId)) {
+                alert("Invalid review data.");
+                return;
+            }
+
+            // Change button state to loading
+            $btn.html('<i class="fas fa-spinner fa-spin me-1"></i> Analyzing...').prop('disabled', true);
+
+            fetch('/Reviews/AnalyzeSentiment', { 
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify([reviewId]) // Pass the ID of the review to C#
+            })
+            .then(response => {
+                if (!response.ok) throw new Error("API Network response was not ok");
+                return response.json();
+            })
+            .then(data => {
+                if (!Array.isArray(data) || data.length === 0) {
+                    throw new Error("Ensure your C# controller returns Json(predictions) instead of a processedCount object.");
+                }
+
+                var result = data[0];
+
+                // Handle ASP.NET's default camelCase serialization
+                var sentiment = result.predictedSentiment || result.predicted_sentiment;
+                var confidence = result.confidence;
+                
+                // Update inputs
+                $('#PredictedSentiment').val(sentiment);
+                $('#ConfidenceScore').val(confidence);
+                
+                // Update visual badge
+                var confidencePercentage = (confidence * 100).toFixed(1) + '%';
+                $('#confidenceDisplay')
+                    .text(confidencePercentage + ' (AI)')
+                    .removeClass('bg-success')
+                    .addClass('bg-primary');
+
+                // Reset button
+                $btn.html(originalHtml).prop('disabled', false);
+            })
+            .catch(error => {
+                console.error('API Error:', error);
+                alert('Error calling the prediction API. Ensure your FastAPI server is running on port 5000 and CORS is enabled.');
+                $btn.html(originalHtml).prop('disabled', false);
+            });
+        });
+
+        // ==========================================
+        // 3. TABLE ROW & CHECKBOX LOGIC
+        // ==========================================
+
+        // Row Click Logic
+        $('#reviewsTable').on('click', '.clickable-row', function () {
+            var reviewId = $(this).data('id');
+            if (reviewId) {
+                loadEditModal(reviewId);
+            }
+        });
+
+        // Checkbox Logic
+        const $selectAll = $('#selectAll');
+        const $checkboxes = $('.review-checkbox');
+        const $btnAnalyze = $('#btnAnalyze');
+        const $selectedCount = $('#selectedCount');
+
+        function updateAnalyzeButton() {
+            const count = $('.review-checkbox:checked').length;
+            $selectedCount.text(count);
+            if (count > 0) {
+                $btnAnalyze.fadeIn('fast');
+            } else {
+                $btnAnalyze.fadeOut('fast');
+            }
+        }
+
+        $selectAll.on('change', function () {
+            $checkboxes.prop('checked', $(this).is(':checked'));
+            updateAnalyzeButton();
+        });
+
+        $checkboxes.on('change', function () {
+            if (!$(this).is(':checked')) $selectAll.prop('checked', false);
+            updateAnalyzeButton();
+        });
+
+        // ==========================================
+        // 4. BULK ANALYZE AJAX CALL
+        // ==========================================
+        $btnAnalyze.on('click', function (e) {
+            e.preventDefault();
+            
+            // Gather selected IDs
+            const selectedIds = $('.review-checkbox:checked').map(function () {
+                return parseInt($(this).val());
+            }).get();
+
+            if (selectedIds.length === 0) return;
+
+            // Change button state to loading
+            const originalHtml = $(this).html();
+            $(this).html('<i class="fas fa-spinner fa-spin me-1"></i> Analyzing...').prop('disabled', true);
+
+            $.ajax({
+                url: '@Url.Action("AnalyzeSentiment", "Reviews")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(selectedIds),
+                success: function (response) {
+                    alert(response.processedCount + " reviews analyzed successfully!");
+                    location.reload(); // Refresh to see updated sentiments
+                },
+                error: function (xhr) {
+                    alert("Error analyzing reviews: " + xhr.responseText);
+                    $btnAnalyze.html(originalHtml).prop('disabled', false);
+                }
+            });
+        });
+
+    });
+</script>

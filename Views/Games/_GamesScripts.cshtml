@@ -1,0 +1,61 @@
+
+    <script>
+
+        // Make entire row clickable to open Edit Modal
+        $(document).ready(function () {
+            $('#gamesTable').on('click', '.clickable-row', function () {
+                var gameId = $(this).data('id');
+                if (gameId) {
+                    loadEditModal(gameId);
+                }
+            });
+        });
+
+        // Load Create Modal
+        function loadCreateModal() {
+            $.get('@Url.Action("Create", "Games")', function (data) {
+                $('#gameModalContainer').html(data);
+                $('#gameModal').modal('show');
+            });
+        }
+
+        // Load Edit Modal
+        function loadEditModal(id) {
+            $.get('@Url.Action("Edit", "Games")/' + id, function (data) {
+                $('#gameModalContainer').html(data);
+                $('#gameModal').modal('show');
+            });
+        }
+
+        // Handle AJAX form submission for Create/Edit
+        $(document).on('submit', '#gameForm', function (e) {
+            e.preventDefault();
+            var form = $(this);
+            $.post(form.attr('action'), form.serialize(), function (response) {
+                if (response.success) {
+                    $('#gameModal').modal('hide');
+                    location.reload(); // Refresh to show new data
+                } else {
+                    // Replace modal content with form containing validation errors
+                    $('#gameModalContainer').html(response); 
+                }
+            });
+        });
+
+        // Handle Delete/Archive directly from the Edit Modal
+        function archiveCurrentGame(id) {
+            if (confirm("Are you sure you want to archive this game? It will be removed from your dashboard.")) {
+                // Get the anti-forgery token from the edit form
+                var token = $('input[name="__RequestVerificationToken"]').val();
+                
+                $.post('@Url.Action("Delete", "Games")', { GameId: id, __RequestVerificationToken: token }, function (response) {
+                    if (response.success) {
+                        $('#gameModal').modal('hide');
+                        location.reload(); 
+                    } else {
+                        alert("Error archiving game: " + response.message);
+                    }
+                });
+            }
+        }
+    </script>

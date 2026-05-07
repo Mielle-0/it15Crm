@@ -1,0 +1,158 @@
+@model IEnumerable<AmazonReviewsCRM.Models.InsightAlertViewModel>
+
+@{
+    ViewData["Title"] = "Dataset Insights & Alerts";
+}
+
+<div class="container my-4">
+
+    <div class="dashboard-header">
+        <div>
+            <h2 class="fw-bold mb-2">
+                <i class="fas fa-bell me-2"></i>
+                @(User.IsInRole("System Administrator") ? "Global Dataset Insights" : "My Games Alerts")
+            </h2>
+        </div>
+
+        <div class="d-flex gap-3">
+            <div class="stat-badge">
+                <i class="fas fa-exclamation-triangle text-danger"></i>
+                <div>
+                    <div class="stat-value">@Model.Count(a => a.Severity == "Critical")</div>
+                    <div class="stat-label">Critical Alerts</div>
+                </div>
+            </div>
+            <div class="stat-badge">
+                <i class="fas fa-lightbulb text-warning"></i>
+                <div>
+                    <div class="stat-value">@Model.Count()</div>
+                    <div class="stat-label">Total Insights</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="modern-card">
+        <div class="card-header-gradient d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <i class="fas fa-list me-2"></i>
+                Automated Insights Feed
+            </div>
+            
+            <div class="d-flex align-items-center gap-3 flex-grow-1 flex-md-grow-0">
+                <div class="search-wrapper">
+                    <i class="fas fa-filter search-icon"></i>
+                    <select id="categoryFilter" class="search-input" style="border: none; outline: none; background: transparent; width: 100%;">
+                        <option value="All">All Categories</option>
+                        <option value="Technical">Technical / Bugs</option>
+                        <option value="PR">PR / Reputation</option>
+                        <option value="System">System / AI</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table-modern" id="alertsTable">
+                
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-gamepad me-2"></i>Game / Product</th>
+                        <th><i class="fas fa-tags me-2"></i>Category</th>
+                        <th><i class="fas fa-shield-alt me-2"></i>Severity</th>
+                        <th><i class="fas fa-align-left me-2"></i>Insight Detail</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center py-5 text-muted">
+                                <i class="fas fa-check-circle fs-3 mb-2 d-block text-success"></i>
+                                No anomalies or alerts detected in this dataset.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var alert in Model)
+                        {
+                            <tr class="alert-row" data-category="@alert.Category">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="user-avatar bg-light text-dark border">
+                                            <i class="fas @alert.IconClass"></i>
+                                        </div>
+                                        <span class="fw-semibold">@alert.GameName</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="text-muted fw-bold small text-uppercase">@alert.Category</span>
+                                </td>
+                                <td>
+                                    @if (alert.Severity == "Critical")
+                                    {
+                                        <span class="status-badge" style="background: #ffe5e5; color: #dc3545;">
+                                            <i class="fas fa-exclamation-circle me-1"></i> Critical
+                                        </span>
+                                    }
+                                    else if (alert.Severity == "Warning")
+                                    {
+                                        <span class="status-badge" style="background: #fff3cd; color: #856404;">
+                                            <i class="fas fa-exclamation-triangle me-1"></i> Warning
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-badge" style="background: #e2e3e5; color: #383d41;">
+                                            <i class="fas fa-info-circle me-1"></i> Info
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="text-muted">@alert.Message</span>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        @if (ViewBag.TotalPages > 1)
+        {
+            <div class="d-flex justify-content-between align-items-center mt-3 px-4 pb-3">
+                <div class="text-muted small">
+                    Showing page <span class="fw-bold">@ViewBag.CurrentPage</span> of <span class="fw-bold">@ViewBag.TotalPages</span>
+                </div>
+                <nav aria-label="Alerts feed pagination">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+                            <a class="page-link shadow-sm" href="@Url.Action("Index", new { page = ViewBag.CurrentPage - 1 })">Previous</a>
+                        </li>
+                        
+                        @for (int i = 1; i <= ViewBag.TotalPages; i++)
+                        {
+                            <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
+                                <a class="page-link shadow-sm" href="@Url.Action("Index", new { page = i })">@i</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+                            <a class="page-link shadow-sm" href="@Url.Action("Index", new { page = ViewBag.CurrentPage + 1 })">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+        </div>
+</div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/user-management.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <partial name="_AlertsScript">
+}

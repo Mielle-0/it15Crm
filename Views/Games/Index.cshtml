@@ -1,0 +1,160 @@
+@model PagedResult<AmazonReviewsCRM.Models.ViewGameList>
+
+@{
+    ViewData["Title"] = "My Games Dashboard";
+}
+
+<div class="container">
+
+    <div class="dashboard-header mb-4">
+        <div>
+            <h2 class="fw-bold mb-2">
+                <i class="fas fa-gamepad me-2"></i>
+                My Assigned Games
+            </h2>
+        </div>
+
+        <div class="d-flex gap-3 flex-wrap">
+            <div class="stat-badge">
+                <i class="fas fa-layer-group text-primary"></i>
+                <div>
+                    <div class="stat-value">@ViewBag.TotalGames</div>
+                    <div class="stat-label">Total Titles</div>
+                </div>
+            </div>
+            <div class="stat-badge">
+                <i class="fas fa-smile text-success"></i>
+                <div>
+                    <div class="stat-value">@ViewBag.PositiveGames</div>
+                    <div class="stat-label">Well-Received</div>
+                </div>
+            </div>
+            <div class="stat-badge">
+                <i class="fas fa-frown text-danger"></i>
+                <div>
+                    <div class="stat-value">@ViewBag.NegativeGames</div>
+                    <div class="stat-label">Needs Attention</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modern-card">
+        <div class="card-header-gradient d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <i class="fas fa-list me-2"></i>
+                Game Portfolio
+            </div>
+            
+            <div class="d-flex align-items-center gap-3 flex-grow-1 flex-md-grow-0">
+                <form asp-action="Index" method="get" class="d-flex gap-2 w-100">
+                    <div class="search-wrapper">
+                        <i class="fas fa-search search-icon"></i>
+                        <input type="text" name="searchTerm" class="search-input" value="@Context.Request.Query["searchTerm"]" placeholder="Search games...">
+                    </div>
+                    
+                    <!-- <button type="button" class="btn btn-success shadow-sm" onclick="loadCreateModal()"><i class="fas fa-plus"></i></button> -->
+                </form>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table-modern" id="gamesTable">
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-desktop me-2"></i>App Name</th>
+                        <th><i class="fas fa-tags me-2"></i>Genre</th>
+                        <th><i class="fas fa-chart-pie me-2"></i>Avg Sentiment</th>
+                        <th><i class="fas fa-calendar-alt me-2"></i>Release Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Items.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                <i class="fas fa-folder-open fs-3 mb-2 d-block text-secondary"></i>
+                                No games are currently assigned to you.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var game in Model.Items)
+                        {
+                            <tr class="clickable-row" data-id="@game.GameId" style="cursor: pointer;" title="Click to edit">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="user-avatar bg-light text-dark border">
+                                            <i class="fas fa-gamepad"></i>
+                                        </div>
+                                        <div class="ms-2">
+                                            <span class="fw-semibold d-block">@game.AppName</span>
+                                            <small class="text-muted">ID: @game.AppId</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="text-muted fw-bold small text-uppercase">@game.Genre</span></td>
+                                <td>
+                                    @if (game.AvgSentiment >= 0.3m)
+                                    {
+                                        <span class="status-badge" style="background: #e6f4ea; color: #1e8e3e;">Positive</span>
+                                    }
+                                    else if (game.AvgSentiment <= -0.3m)
+                                    {
+                                        <span class="status-badge" style="background: #ffe5e5; color: #dc3545;">Negative</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-badge" style="background: #f1f3f4; color: #5f6368;">Neutral</span>
+                                    }
+                                </td>
+                                <td><span class="text-muted">@(game.ReleaseDate?.ToString("MMM dd, yyyy") ?? "N/A")</span></td>
+                                
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalItems > Model.PageSize)
+        {
+            var totalPages = (int)Math.Ceiling((double)Model.TotalItems / Model.PageSize);
+            
+            <div class="d-flex justify-content-between align-items-center mt-3 px-4 pb-3">
+                <div class="text-muted small">
+                    Showing page <span class="fw-bold">@Model.PageNumber</span> of <span class="fw-bold">@totalPages</span>
+                </div>
+                <nav aria-label="Games pagination">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(Model.PageNumber == 1 ? "disabled" : "")">
+                            <a class="page-link shadow-sm" href="@Url.Action("Index", new { page = Model.PageNumber - 1, searchTerm = Context.Request.Query["searchTerm"], sentiment = Context.Request.Query["sentiment"] })">Previous</a>
+                        </li>
+                        
+                        @for (int i = 1; i <= totalPages; i++)
+                        {
+                            <li class="page-item @(i == Model.PageNumber ? "active" : "")">
+                                <a class="page-link shadow-sm" href="@Url.Action("Index", new { page = i, searchTerm = Context.Request.Query["searchTerm"], sentiment = Context.Request.Query["sentiment"] })">@i</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.PageNumber == totalPages ? "disabled" : "")">
+                            <a class="page-link shadow-sm" href="@Url.Action("Index", new { page = Model.PageNumber + 1, searchTerm = Context.Request.Query["searchTerm"], sentiment = Context.Request.Query["sentiment"] })">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/user-management.css" asp-append-version="true" />
+}
+
+<div id="gameModalContainer"></div>
+
+@section Scripts {
+    <partial name="_GamesScripts">
+}

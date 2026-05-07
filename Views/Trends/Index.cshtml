@@ -1,0 +1,173 @@
+@{
+    ViewData["Title"] = "Dataset Trends & Insights";
+}
+
+<div class="container my-4">
+
+    <div class="dashboard-header mb-4">
+        <div>
+            <h2 class="fw-bold mb-2">
+                <i class="fas fa-chart-line me-2"></i>
+                Dataset Trends & Insights
+            </h2>
+        </div>
+
+        <div class="d-flex gap-3 flex-wrap">
+            <div class="stat-badge">
+                <i class="fas fa-comments text-primary"></i>
+                <div>
+                    <div class="stat-value">@ViewBag.TotalAnalyzed</div>
+                    <div class="stat-label">Total Analyzed</div>
+                </div>
+            </div>
+            <div class="stat-badge">
+                <i class="fas fa-smile text-success"></i>
+                <div>
+                    <div class="stat-value">@ViewBag.AvgPositive</div>
+                    <div class="stat-label">Avg Positive</div>
+                </div>
+            </div>
+            <div class="stat-badge">
+                <i class="fas fa-robot text-warning"></i>
+                <div>
+                    <div class="stat-value">@ViewBag.AvgConfidence</div>
+                    <div class="stat-label">AI Confidence</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modern-card mb-4">
+        <div class="card-header-gradient d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="fw-bold">
+                    <i class="fas fa-sliders-h me-2"></i>
+                    Dataset Controls
+                </div>
+            </div>
+            
+            <div class="d-flex align-items-center gap-3 flex-grow-1 flex-md-grow-0">
+                <form asp-action="Index" method="get" class="d-flex gap-2 w-100 flex-wrap justify-content-end">
+                    
+                    <div class="search-wrapper px-2 position-relative">
+                        <i class="fas fa-search search-icon"></i>
+                        <input type="text" id="gameSearchInput" name="searchGame" class="search-input" value="@Context.Request.Query["searchGame"]" placeholder="Search games..." autocomplete="off">
+                        
+                        <div id="gameSuggestions" class="dropdown-menu w-100 shadow-sm border border-light mt-1" style="display: none; position: absolute; top: 100%; left: 0; z-index: 1000; border-radius: 0.5rem;">
+                        </div>
+                    </div>
+
+                    <div class="search-wrapper px-2">
+                        <label class="form-label fw-bold">Start Date</label>
+                        <input type="date" id="startDateFilter" class="form-control shadow-sm border-0" placeholder="Start Date">
+                    </div>
+
+                    <div class="search-wrapper px-2">
+                        <label class="form-label fw-bold">End Date</label>
+                        <input type="date" id="endDateFilter" class="form-control shadow-sm border-0" placeholder="End Date">
+                    </div>
+
+                    <button type="button" id="applyDataFilters" class="btn btn-light shadow-sm"><i class="fas fa-filter"></i></button>
+                </form>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end mb-3 px-2">
+            <a class="text-decoration-none text-muted small fw-bold" data-bs-toggle="collapse" href="#activeGamesCollapse" role="button" aria-expanded="false" aria-controls="activeGamesCollapse">
+                <i class="fas fa-layer-group me-1"></i> View Active Game Filters
+            </a>
+        </div>
+
+        <div class="collapse mb-4" id="activeGamesCollapse">
+            <div class="modern-card card-body border-0 shadow-sm rounded bg-light p-3">
+                <div class="d-flex align-items-center mb-3">
+                    <i class="fas fa-search-location text-primary me-2"></i>
+                    <span class="fw-bold text-dark text-sm">Currently Filtering By:</span>
+                </div>
+                
+                <div class="d-flex flex-wrap gap-2" id="searchedGamesList">
+                    <span class="text-muted small fst-italic">
+                        <i class="fas fa-globe me-1"></i> No specific games queried. Displaying entire dataset.
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6" id="portfolioWrapper" >
+            <div class="modern-card h-100 shadow-sm border-0">
+                <div class="card-header-gradient p-3 fw-bold text-white" style="background: linear-gradient(135deg, #0d6efd, #0b5ed7); border-radius: 8px 8px 0 0;">
+                    <i class="fas fa-layer-group me-2"></i>
+                    Games Breakdown
+                </div>
+                <div class="p-4">
+                    <canvas id="portfolioChart" style="max-height: 300px;"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6" id="timelineWrapper">
+            <div class="modern-card h-100 shadow-sm border-0">
+                <div class="card-header-gradient p-3 fw-bold text-white" style="background: linear-gradient(135deg, #198754, #157347); border-radius: 8px 8px 0 0;">
+                    <i class="fas fa-calendar-alt me-2"></i>
+                    Timeline Post-Mortem
+                </div>
+                <div class="p-4">
+                    <canvas id="timelineChart" style="max-height: 300px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6" id="confidenceWrapper">
+            <div class="modern-card h-100 shadow-sm border-0">
+                <div class="card-header-gradient p-3 fw-bold text-white" style="background: linear-gradient(135deg, #6f42c1, #59359a); border-radius: 8px 8px 0 0;">
+                    <i class="fas fa-brain me-2"></i>
+                    AI Confidence Distribution
+                </div>
+                <div class="p-4">
+                    <canvas id="confidenceChart" style="max-height: 300px;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6" id="lengthWrapper">
+            <div class="modern-card h-100 shadow-sm border-0">
+                <div class="card-header-gradient p-3 fw-bold text-white" style="background: linear-gradient(135deg, #fd7e14, #e85e0c); border-radius: 8px 8px 0 0;">
+                    <i class="fas fa-ruler-horizontal me-2"></i>
+                    Sentiment vs. Review Length
+                </div>
+                <div class="p-4">
+                    <canvas id="lengthChart" style="max-height: 300px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12" id="stressTestWrapper">
+            <div class="modern-card shadow-sm border-0">
+                <div class="card-header-gradient p-3 fw-bold text-white" style="background: linear-gradient(135deg, #dc3545, #b02a37); border-radius: 8px 8px 0 0;">
+                    <i class="fas fa-microscope me-2"></i>
+                    AI Stress Test (Review Length vs. Confidence Score)
+                </div>
+                <div class="p-4">
+                    <canvas id="stressTestChart" style="max-height: 400px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/user-management.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <partial name="_TrendsScript">
+}

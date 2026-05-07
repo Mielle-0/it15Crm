@@ -1,0 +1,54 @@
+<div class="modal fade" id="userModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light border-0">
+                <h5 class="modal-title fw-bold" id="modalTitle">Add User</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="userForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="UserId" name="UserId" value="0" />
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Name</label>
+                        <input type="text" class="form-control" id="Name" name="Name" required/>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input type="email" class="form-control" id="Email" name="Email" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Role</label>
+                        <select class="form-select" id="Role" name="Role" required>
+                            <option value="">Select a role...</option>
+                            <option value="System Administrator">System Administrator</option>
+                            <option value="Data Analyst">Data Analyst</option>
+                            <option value="Marketing Manager">Marketing Manager</option>
+                            <option value="Game Developer">Game Developer</option>
+                            <option value="Customer Support">Customer Support</option>
+                            <option value="Stakeholder">Stakeholder</option>
+                        </select>
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="Active" name="Active" value="true" checked>
+                        <label class="form-check-label fw-semibold" for="Active">Account Active</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-0 bg-light d-flex justify-content-between w-100">
+                <button type="button" class="btn btn-outline-danger rounded-pill px-3" id="btnDeleteUser" style="display: none;">
+                    <i class="fas fa-trash me-1"></i> Delete
+                </button>
+                
+                <div>
+                    <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary rounded-pill px-4" id="btnSaveUser">Save User</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,17 @@
+﻿@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="container my-4">
+    <partial name="_DashboardHeader" />
+
+    <partial name="_KpiCards" />
+
+    <partial name="_Charts" />
+
+    <partial name="_DataTables" />
+</div>
+
+@section Scripts {
+    <partial name="_DashboardScripts" />
+}
